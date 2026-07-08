@@ -26,16 +26,31 @@ The system is designed around a single hard problem that most retail and even ma
 
 ## Architecture
 
-```
-┌─────────────────┐     ┌──────────────────┐     ┌─────────────────┐
-│  Raw Ingestion  │────▶│ Feature Engineer │────▶│  Train / CV     │
-│  (market + alt) │     │  (point-in-time) │     │  (LightGBM HPO) │
-└─────────────────┘     └──────────────────┘     └─────────────────┘
-                                                          │
-┌─────────────────┐     ┌──────────────────┐              ▼
-│  Google Sheets  │◀────│   Rank & Publish │◀────┌─────────────────┐
-│   output view   │     │  top N per lane  │     │   Evaluate      │
-└─────────────────┘     └──────────────────┘     └─────────────────┘
+```mermaid
+flowchart LR
+    subgraph Ingestion ["Data ingestion"]
+        A["Raw market & alternative data"]
+    end
+
+    subgraph Engineering ["Feature engineering"]
+        B["Point-in-time features"]
+    end
+
+    subgraph Modeling ["Modeling"]
+        C["Walk-forward CV"]
+        D["LightGBM ensembles & HPO"]
+    end
+
+    subgraph Evaluation ["Evaluation"]
+        E["Metrics & signal backtest"]
+    end
+
+    subgraph Publication ["Publication"]
+        F["Rank & publish top N"]
+        G["Google Sheets output"]
+    end
+
+    A --> B --> C --> D --> E --> F --> G
 ```
 
 ### Data sources
@@ -74,7 +89,7 @@ The system is designed around a single hard problem that most retail and even ma
 ## Repository structure
 
 ```
-public-release/
+survivorship-public/
 ├── README.md
 ├── LICENSE
 ├── configs/
