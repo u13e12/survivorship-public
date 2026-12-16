@@ -43,6 +43,16 @@ class ExperimentConfig:
         if "name" not in exp:
             raise ConfigError("experiment.name is required")
 
+        # A label that looks max_hold dates ahead must not reach into the test
+        # block, so the gap before each test block has to cover the horizon.
+        max_hold = raw["label"].get("max_hold")
+        gap = raw["cv"].get("lookahead_gap")
+        if max_hold is not None and gap is not None and gap < max_hold:
+            raise ConfigError(
+                f"cv.lookahead_gap ({gap}) must be at least label.max_hold "
+                f"({max_hold}) or training labels overlap the test period"
+            )
+
         return cls(
             name=exp["name"],
             random_state=exp.get("random_state", 42),

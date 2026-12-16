@@ -1,6 +1,6 @@
 # Survivorship Architecture
 
-This document describes the high-level design of the Survivorship research system. It is intentionally framework-level; operational data paths, tuned parameters, and strategy lanes are kept private.
+This document describes the high-level design of the Survivorship research system. It is intentionally framework-level; operational data paths, tuned parameters, and strategy lanes are kept private. The public code covers the ingestion interface, quality checks, config and experiment runner, features, labels, cross-validation, the feature registry, evaluation, and backtesting. Vendor loaders, corporate-action handling, hyperparameter search, publication, and the operational safeguards described below are part of the private system only.
 
 ## Design principles
 
@@ -26,7 +26,7 @@ Corporate actions and symbol histories are merged so that any historical row can
 
 ## Quality checks
 
-A configurable `DataDoctor` runs preflight checks before training or prediction: required columns, duplicate keys, staleness, missingness, and extreme price jumps. Failed error-level checks halt the pipeline.
+A configurable `DataDoctor` runs preflight checks before training or prediction: required columns, duplicate keys, staleness, missingness, non-positive prices, date gaps, and extreme price jumps. Failed error-level checks halt the pipeline; extreme price jumps are a warning by default, because real prices sometimes do move that much.
 
 ## Config and experiment runner
 
@@ -56,11 +56,11 @@ Barriers are computed on adjusted prices, and the label horizon is chosen to mat
 
 Models are evaluated with walk-forward cross-validation:
 
-1. Sort data by date.
-2. For each fold, train on an expanding or rolling window.
-3. Apply an embargo period between train and test to reduce leakage.
-4. Apply a lookahead gap so that labels cannot peek into information released immediately after the prediction date.
-5. Repeat across seeds and average predictions.
+1. Group rows by date. Splits are made on the sorted unique dates, not on row positions, so a panel with many tickers per date can arrive in any row order and no date ever appears on both sides of a fold.
+2. Cut the dates into consecutive blocks. Each fold tests on one block and trains on an expanding or rolling window of earlier dates.
+3. Leave out a lookahead gap of whole dates before each test block, at least as long as the label horizon, so training labels cannot see into the test period. Config loading rejects a shorter gap.
+4. Leave out an extra embargo of dates on top of the gap.
+5. Train each fold over several seeds and average predictions.
 
 ## Feature registry
 

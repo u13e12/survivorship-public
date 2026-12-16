@@ -54,3 +54,19 @@ def test_load_from_json_file():
 def test_load_missing_file_raises():
     with pytest.raises(ConfigError):
         load_config("/nonexistent/path/config.json")
+
+
+def test_lookahead_gap_shorter_than_label_horizon_raises():
+    raw = _minimal_config()
+    raw["label"]["max_hold"] = 20
+    raw["cv"]["lookahead_gap"] = 5
+    with pytest.raises(ConfigError):
+        ExperimentConfig.from_dict(raw)
+    raw["cv"]["lookahead_gap"] = 20
+    ExperimentConfig.from_dict(raw)
+
+
+def test_example_config_loads():
+    path = Path(__file__).resolve().parents[1] / "configs" / "example.json"
+    cfg = load_config(path)
+    assert cfg.cv["lookahead_gap"] >= cfg.label["max_hold"]

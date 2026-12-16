@@ -18,8 +18,11 @@ from survivorship.config import ExperimentConfig
 from survivorship.data.ingestion import SyntheticMarketDataSource, build_ohlcv_schema
 from survivorship.data.quality import (
     DataDoctor,
+    date_gap_check,
     missingness_check,
     no_duplicate_keys,
+    positive_prices_check,
+    price_jump_check,
     require_columns,
 )
 from survivorship.experiment import ExperimentRunner
@@ -49,7 +52,7 @@ def build_config() -> ExperimentConfig:
                 "method": "walk_forward",
                 "n_splits": 4,
                 "embargo_pct": 0.01,
-                "lookahead_gap": 5,
+                "lookahead_gap": 20,  # at least the label horizon (max_hold)
                 "expanding": True,
             },
             "model": {
@@ -102,9 +105,13 @@ def main() -> None:
         .add_check(require_columns(schema.required_columns))
         .add_check(no_duplicate_keys(["date", "ticker"]))
         .add_check(missingness_check(schema.required_columns, max_missing=0.05))
+        .add_check(positive_prices_check(schema.price_columns))
+        .add_check(date_gap_check("date", group_col="ticker", max_gap_days=5))
+        .add_check(price_jump_check("close", max_abs_return=0.5))
     )
     report = doctor.run(raw_df)
-    print(f"   Passed: {report.passed}")
+    print(f"   Passed: {report.passed} ({len(report.results)} checks, "
+          f"{len(report.warnings)} warnings)")
     if not report.passed:
         report.raise_on_errors()
 
@@ -125,8 +132,9 @@ def main() -> None:
     )
     print(f"   Feature hash: {registry.compute_hash()}")
 
-    # 5. Run walk-forward CV experiment.
-    print("5. Running walk-forward cross-validation...")
+    # 5. Run walk-forward CV experiment. The frame is grouped by ticker, not
+    #    sorted by date; the splitter works on dates, so that is safe.
+    print("5. Running date-based walk-forward cross-validation...")
     feature_cols = [c for c in prepared.columns if c not in {"date", "ticker", "label"}]
     runner = ExperimentRunner(config)
     result = runner.run(prepared, feature_cols=feature_cols)

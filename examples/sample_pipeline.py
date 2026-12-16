@@ -78,7 +78,7 @@ def main() -> None:
     scaler = StandardScaler()
 
     for fold, (train_idx, test_idx) in enumerate(
-        walk_forward_splits(dates, n_splits=5, embargo_pct=0.01, lookahead_gap=5)
+        walk_forward_splits(dates, n_splits=5, embargo_pct=0.01, lookahead_gap=20)
     ):
         X_train, X_test = X[train_idx], X[test_idx]
         y_train, y_test = y[train_idx], y[test_idx]

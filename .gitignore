@@ -4,12 +4,12 @@ venv/
 env/
 .env
 
-# Data and artifacts
-data/
-models/
-predictions/
-results/
-logs/
+# Data and artifacts (root-level only, so the src/survivorship/data package is tracked)
+/data/
+/models/
+/predictions/
+/results/
+/logs/
 *.parquet
 *.csv
 *.pkl
