@@ -48,7 +48,7 @@ def _panel_concatenated_by_ticker(n_days: int = 120, n_tickers: int = 4) -> pd.D
 
 
 def _check_folds_are_date_separated(df: pd.DataFrame, gap: int, n_splits: int) -> int:
-    unique_dates = np.sort(df["date"].unique())
+    unique_dates = pd.DatetimeIndex(sorted(df["date"].unique()))
     n_folds = 0
     for train_idx, test_idx in walk_forward_splits(
         df["date"], n_splits=n_splits, lookahead_gap=gap, embargo_pct=0.0
@@ -59,8 +59,8 @@ def _check_folds_are_date_separated(df: pd.DataFrame, gap: int, n_splits: int) -
         assert not set(train_dates) & set(test_dates)
         # Every training date is before every test date, with at least `gap`
         # whole trading dates in between: max(train) + gap < min(test).
-        last_train = np.searchsorted(unique_dates, train_dates.max())
-        first_test = np.searchsorted(unique_dates, test_dates.min())
+        last_train = unique_dates.get_loc(train_dates.max())
+        first_test = unique_dates.get_loc(test_dates.min())
         assert last_train + gap < first_test
         # Every row of a used date is assigned, not just some tickers' rows.
         for idx, dates in ((train_idx, train_dates), (test_idx, test_dates)):

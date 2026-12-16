@@ -62,9 +62,10 @@ def walk_forward_splits(
     if row_dates.isna().any():
         raise ValueError("dates must not contain missing values")
 
-    unique_dates = np.sort(row_dates.unique())
-    # Position of each row's date in the sorted unique dates.
-    date_pos = np.searchsorted(unique_dates, row_dates.to_numpy())
+    values = row_dates.to_numpy(dtype="datetime64[ns]")
+    # np.unique sorts; date_pos is each row's position in the sorted dates.
+    unique_dates, date_pos = np.unique(values, return_inverse=True)
+    date_pos = date_pos.ravel()
 
     m = len(unique_dates)
     if m < (n_splits + 1) * 2:
