@@ -26,7 +26,7 @@
     "method": "walk_forward",
     "n_splits": 10,
     "embargo_pct": 0.02,
-    "lookahead_gap": 5
+    "lookahead_gap": 30
   },
   "model": {
     "type": "lightgbm",

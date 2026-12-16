@@ -57,3 +57,16 @@ def test_synthetic_data_source():
     df = source.load()
     assert len(df) == 50 * 3
     assert set(df.columns) == set(schema.required_columns)
+
+
+def test_synthetic_data_is_seeded_and_valid():
+    schema = build_ohlcv_schema()
+    a = SyntheticMarketDataSource(schema, n_days=30, n_tickers=2, seed=7).load()
+    b = SyntheticMarketDataSource(schema, n_days=30, n_tickers=2, seed=7).load()
+    c = SyntheticMarketDataSource(schema, n_days=30, n_tickers=2, seed=8).load()
+    pd.testing.assert_frame_equal(a, b)
+    assert not a["close"].equals(c["close"])
+    assert (a[["open", "high", "low", "close", "volume"]] > 0).all().all()
+    assert (a["high"] >= a[["open", "close"]].max(axis=1)).all()
+    assert (a["low"] <= a[["open", "close"]].min(axis=1)).all()
+    assert not a.duplicated(["date", "ticker"]).any()

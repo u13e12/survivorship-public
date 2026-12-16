@@ -8,6 +8,25 @@ A survivorship-bias-free machine-learning research system for U.S. equity screen
 
 > **Research system only.** This is an advanced screener and research harness, not an autonomous trading system or investment product. It is shared for educational and recruiting purposes. Nothing here is investment advice.
 
+## What is in this repository
+
+This is a small public sample of a larger private system. The **Overview** through **Tech stack** sections further down describe the private system. The code here is a sanitized subset that runs on synthetic data:
+
+| Module | What it does here |
+| --- | --- |
+| `data/ingestion.py` | A data-source interface, a CSV loader, and a seeded synthetic OHLCV generator |
+| `data/quality.py` | Preflight checks: required columns, duplicate rows, missing values, stale data, non-positive prices, date gaps, extreme one-day moves |
+| `features.py`, `labels.py` | Backward-looking price and volume features; triple-barrier labels |
+| `validation.py` | Walk-forward splits made on dates, with a gap and embargo between training and test dates |
+| `models.py` | LightGBM averaged over several random seeds |
+| `experiment.py`, `config.py` | A config-driven runner that ties the above together |
+| `evaluation.py`, `backtest.py` | Classification metrics, a deflated-Sharpe helper, and a simple signal-to-P&L backtest |
+| `registry.py` | Named feature builders with a stable hash of the feature set |
+
+Not included: real vendor data loaders, delisting and corporate-action handling, hyperparameter search, publishing, scheduling, and alerting. Those parts stay in the private system.
+
+**How the splits avoid look-ahead.** A panel has one row per ticker per date, often stored ticker by ticker. The splitter groups rows by date, so every row of a date lands on the same side of a fold, and every training date comes before every test date with a gap of at least `lookahead_gap` dates in between. Row order does not matter. Config loading rejects a gap shorter than the label horizon (`label.max_hold`), because a label that looks further ahead than the gap would overlap the test period. A regression test (`tests/test_validation.py`) checks this on a ticker-by-ticker panel.
+
 ## Overview
 
 Survivorship ingests daily market and alternative data, engineers point-in-time features, trains gradient-boosted classifiers with walk-forward cross-validation, ranks the entire tradable universe, and publishes the top-ranked names for further research.
@@ -100,25 +119,25 @@ survivorship-public/
 │   └── survivorship/
 │       ├── config.py         # experiment config loading and validation
 │       ├── data/
-│       │   ├── ingestion.py  # abstract data source framework
-│       │   └── quality.py    # preflight data-quality doctor checks
+│       │   ├── ingestion.py  # data-source interface, CSV and synthetic loaders
+│       │   └── quality.py    # preflight data-quality checks
 │       ├── experiment.py     # config-driven experiment runner
 │       ├── features.py       # point-in-time feature patterns
 │       ├── labels.py         # triple-barrier label logic
 │       ├── models.py         # multi-seed LightGBM ensemble harness
 │       ├── registry.py       # feature registry and scoring-time hashing
-│       ├── validation.py     # walk-forward CV framework
+│       ├── validation.py     # date-based walk-forward splits
 │       ├── evaluation.py     # model evaluation helpers
 │       └── backtest.py       # signal-to-P&L backtest simulator
 ├── tests/
-│   └── ...                   # pytest suites covering all modules
+│   └── ...                   # pytest suites for the core modules
 └── examples/
     ├── sample_pipeline.py    # minimal end-to-end toy example
     ├── full_framework_demo.py # config + ingestion + quality + CV demo
     └── backtest_demo.py      # signal backtest demo
 ```
 
-This repository contains a sanitized subset of the framework. The operational data, model artifacts, tuned hyperparameters, prediction history, and strategy-specific configs remain private.
+This repository contains a sanitized subset of the framework (see "What is in this repository" above). The operational data, model artifacts, tuned hyperparameters, prediction history, and strategy-specific configs remain private.
 
 ## Example usage
 

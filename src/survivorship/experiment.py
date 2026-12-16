@@ -82,7 +82,14 @@ class ExperimentRunner:
         label_col: str = "label",
         date_col: str = "date",
     ) -> ExperimentResult:
-        """Run walk-forward CV on a prepared data frame."""
+        """Run walk-forward CV on a prepared data frame.
+
+        Folds are split by date (see ``walk_forward_splits``), so ``df`` may be
+        in any row order, for example concatenated ticker by ticker. When the
+        config sets no ``cv.lookahead_gap``, the label horizon
+        (``label.max_hold``) is used, falling back to 5 dates.
+        """
+        df = df.reset_index(drop=True)
         dates = pd.to_datetime(df[date_col])
         X = df[feature_cols].values
         y = df[label_col].values
@@ -92,7 +99,9 @@ class ExperimentRunner:
             dates,
             n_splits=cv_cfg.get("n_splits", 5),
             embargo_pct=cv_cfg.get("embargo_pct", 0.02),
-            lookahead_gap=cv_cfg.get("lookahead_gap", 5),
+            lookahead_gap=cv_cfg.get(
+                "lookahead_gap", self.config.label.get("max_hold", 5)
+            ),
             expanding=cv_cfg.get("expanding", True),
         )
 
